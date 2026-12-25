@@ -1,0 +1,21 @@
+{
+  "name": "بهاء احنيني",
+  "role": "دكتور أخصائي ...",
+  "socials": [
+    {
+      "id": "fb-default",
+      "platform": "facebook",
+      "label": "فيسبوك",
+      "url": "https://www.facebook.com"
+    },
+    {
+      "id": "wa-default",
+      "platform": "whatsapp",
+      "label": "واتساب",
+      "url": "https://wa.me/970590000000"
+    }
+  ],
+  "bio": "مرحباً بكم في بطاقتي الشخصية!\nيمكنك فتح الإعدادات من أيقونة الترس في الأعلى واليسار وإدخال الرقم السري للتبديل بين وضع العرض ووضع التعديل أو إضافة الروابط.\n\nتُحفظ جميع التعديلات تلقائياً في متصفحك.",
+  "avatar": "https://raw.githubusercontent.com/Kinda-shop/dr.baha/main/images/avatar-1798221182290.jpg",
+  "cover": "https://raw.githubusercontent.com/Kinda-shop/dr.baha/main/images/cover-1798221207507.jpg"
+}
