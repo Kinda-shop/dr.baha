@@ -1140,12 +1140,10 @@
       try {
         const path = cleanPath(ghConfig.folder, "profile.json");
         const branch = encodeURIComponent(ghConfig.branch || "main");
-        const headers = { Accept: "application/vnd.github+json" };
-        if (ghConfig.token) headers.Authorization = `Bearer ${ghConfig.token}`;
 
         const res = await fetch(
           `https://api.github.com/repos/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/contents/${path}?ref=${branch}`,
-          { headers }
+          { headers: { Accept: "application/vnd.github+json" } }
         );
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
@@ -1434,6 +1432,7 @@
           state[kind] = url;
           render();
           save();
+          await syncProfileJsonToGitHub();
           els.saveStatus.textContent = "✓ تم رفع الصورة إلى GitHub";
         } catch (err) {
           els.saveStatus.textContent = `✗ فشل رفع GitHub: ${err.message}`;
@@ -1445,22 +1444,28 @@
       handleImageSelection(e.target.files?.[0], "avatar");
     });
 
-    els.removeAvatarBtn.addEventListener("click", () => {
+    els.removeAvatarBtn.addEventListener("click", async () => {
       state.avatar = DEFAULT_AVATAR;
       els.avatarInput.value = "";
       render();
       save();
+      if (hasGhConfig()) {
+        await syncProfileJsonToGitHub();
+      }
     });
 
     els.coverInput.addEventListener("change", (e) => {
       handleImageSelection(e.target.files?.[0], "cover");
     });
 
-    els.removeCoverBtn.addEventListener("click", () => {
+    els.removeCoverBtn.addEventListener("click", async () => {
       state.cover = "";
       els.coverInput.value = "";
       render();
       save();
+      if (hasGhConfig()) {
+        await syncProfileJsonToGitHub();
+      }
     });
 
     syncGhInputs();
