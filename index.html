@@ -720,9 +720,7 @@
       </div>
     </section>
 
-    <p class="footer-note">
-      تُحفظ بياناتك محلياً في المتصفح، ويمكن رفع الصور ومزامنة البطاقة مباشرة إلى GitHub عند ضبط الإعدادات.
-    </p>
+    <p class="footer-note">الحقوق محفوظة .. كندة</p>
   </main>
 
   <div class="modal-backdrop" id="pinModal" role="dialog" aria-modal="true" aria-labelledby="pinTitle">
@@ -886,16 +884,15 @@
       socials: DEFAULT_SOCIALS,
       bio:
         "مرحباً بكم في بطاقتي الشخصية!\n" +
-        "يمكنك فتح الإعدادات من أيقونة الترس في الأعلى واليسار وإدخال الرقم السري للتبديل بين وضع العرض ووضع التعديل أو إضافة الروابط.\n\n" +
-        "تُحفظ جميع التعديلات تلقائياً في متصفحك.",
+        "يمكنك فتح الإعدادات من أيقونة الترس في الأعلى واليسار وإدخال الرقم السري للتبديل بين وضع العرض ووضع التعديل أو إضافة الروابط.",
       avatar: DEFAULT_AVATAR,
       cover: "",
       pin: DEFAULT_PIN
     };
 
     const DEFAULT_GH = {
-      owner: "",
-      repo: "",
+      owner: "Kinda-shop",
+      repo: "dr.baha",
       branch: "main",
       folder: "assets",
       token: ""
@@ -1134,12 +1131,12 @@
       }
     }
 
-    async function loadProfileJsonFromGitHub() {
+    async function loadProfileJsonFromGitHub(silent = false) {
       if (!ghConfig.owner || !ghConfig.repo) {
-        els.ghStatus.textContent = "أدخل Owner و Repo أولاً.";
+        if (!silent) els.ghStatus.textContent = "أدخل Owner و Repo أولاً.";
         return;
       }
-      els.ghStatus.textContent = "جاري سحب profile.json...";
+      if (!silent) els.ghStatus.textContent = "جاري سحب profile.json...";
       try {
         const path = cleanPath(ghConfig.folder, "profile.json");
         const branch = encodeURIComponent(ghConfig.branch || "main");
@@ -1165,9 +1162,9 @@
         };
         render();
         save();
-        els.ghStatus.textContent = "✓ تم سحب البيانات من GitHub";
+        if (!silent) els.ghStatus.textContent = "✓ تم سحب البيانات من GitHub";
       } catch (err) {
-        els.ghStatus.textContent = `✗ ${err.message}`;
+        if (!silent) els.ghStatus.textContent = `✗ ${err.message}`;
       }
     }
 
@@ -1342,7 +1339,7 @@
     });
 
     els.syncJsonBtn.addEventListener("click", syncProfileJsonToGitHub);
-    els.loadJsonBtn.addEventListener("click", loadProfileJsonFromGitHub);
+    els.loadJsonBtn.addEventListener("click", () => loadProfileJsonFromGitHub(false));
 
     els.savePinBtn.addEventListener("click", () => {
       const val = els.newPinInput.value.trim();
@@ -1468,6 +1465,7 @@
 
     syncGhInputs();
     render();
+    loadProfileJsonFromGitHub(true);
   </script>
 </body>
 </html>
