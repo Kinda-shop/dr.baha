@@ -1,0 +1,1473 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>بطاقتي الشخصية</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-page: #f2f4f8;
+      --bg-card: #ffffff;
+      --bg-soft: #f7f8fb;
+      --text-main: #181c28;
+      --text-muted: #5e6678;
+      --border: #e6e9f0;
+      --accent: #5b5ce6;
+      --accent-2: #3b82f6;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --shadow: 0 10px 30px rgba(24, 28, 40, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: "Cairo", system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg-page);
+      color: var(--text-main);
+      padding: 16px 14px 36px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 460px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      position: relative;
+    }
+
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .gear-btn {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 10;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      background: rgba(24, 28, 40, 0.35);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      font-size: 18px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .gear-btn:hover {
+      transform: rotate(35deg);
+      background: rgba(24, 28, 40, 0.55);
+    }
+
+    .cover {
+      height: 152px;
+      position: relative;
+      background: linear-gradient(125deg, #4f46e5 0%, #6366f1 52%, #3b82f6 100%);
+      overflow: hidden;
+    }
+
+    .cover-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+
+    .cover.has-image .cover-img {
+      display: block;
+    }
+
+    .cover:not(.has-image)::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.28) 1.2px, transparent 1.2px);
+      background-size: 18px 18px;
+      opacity: 0.65;
+    }
+
+    .cover-actions {
+      display: none;
+      position: absolute;
+      bottom: 10px;
+      right: 12px;
+      z-index: 8;
+      gap: 6px;
+    }
+
+    body.editing .cover-actions {
+      display: flex;
+    }
+
+    .profile-body {
+      padding: 0 18px 22px;
+      text-align: center;
+      margin-top: -62px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .avatar-wrap {
+      width: 124px;
+      height: 124px;
+      margin: 0 auto 12px;
+      border-radius: 50%;
+      padding: 4px;
+      background: #fff;
+      box-shadow: 0 8px 22px rgba(24, 28, 40, 0.14);
+      position: relative;
+    }
+
+    .avatar-img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #e5e7eb;
+      display: block;
+    }
+
+    .avatar-actions {
+      display: none;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    body.editing .avatar-actions {
+      display: flex;
+    }
+
+    .mini-btn {
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 10px;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+    }
+
+    .mini-btn.danger {
+      color: var(--danger);
+      background: #fef2f2;
+      border-color: #fecaca;
+    }
+
+    .name-display {
+      font-size: 24px;
+      font-weight: 800;
+      margin: 0 0 4px;
+    }
+
+    .role-display {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin: 0;
+      font-weight: 500;
+    }
+
+    .section-block {
+      padding: 16px 18px 20px;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 800;
+      margin: 0 0 12px;
+    }
+
+    .links-list {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .social-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: #fff;
+      text-decoration: none;
+      color: var(--text-main);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+
+    .social-card:hover {
+      transform: translateY(-1px);
+      border-color: #d3d9e6;
+      box-shadow: 0 6px 16px rgba(24, 28, 40, 0.06);
+    }
+
+    .social-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .social-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.05);
+    }
+
+    .social-icon svg {
+      width: 22px;
+      height: 22px;
+      display: block;
+    }
+
+    .social-icon-sm {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      display: inline-grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .social-icon-sm svg {
+      width: 14px;
+      height: 14px;
+      display: block;
+    }
+
+    .social-name {
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .ext-icon {
+      color: var(--text-muted);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .ext-icon svg {
+      width: 17px;
+      height: 17px;
+    }
+
+    .bio-box {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px;
+      font-size: 14px;
+      line-height: 1.8;
+      color: #2b3245;
+      white-space: pre-line;
+    }
+
+    .edit-fields {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+      text-align: right;
+    }
+
+    body.editing .edit-fields {
+      display: flex;
+    }
+
+    body.editing .view-only {
+      display: none;
+    }
+
+    .input,
+    .select,
+    .textarea {
+      width: 100%;
+      border: 1px solid #d5dbe7;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      background: #fff;
+      color: var(--text-main);
+      outline: none;
+    }
+
+    .input:focus,
+    .select:focus,
+    .textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .textarea {
+      min-height: 150px;
+      resize: vertical;
+      line-height: 1.7;
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      padding: 4px 8px 0;
+      line-height: 1.6;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 400px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #fff;
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+      border: 1px solid var(--border);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .close-btn {
+      border: none;
+      background: var(--bg-soft);
+      color: var(--text-main);
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .pin-screen {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      text-align: center;
+      font-size: 24px;
+      letter-spacing: 8px;
+      font-weight: 800;
+      min-height: 54px;
+      margin-bottom: 8px;
+      direction: ltr;
+    }
+
+    .pin-error {
+      color: var(--danger);
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      min-height: 18px;
+      margin-bottom: 8px;
+    }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+      direction: ltr;
+    }
+
+    .key-btn {
+      height: 52px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--bg-soft);
+      color: var(--text-main);
+      font-size: 19px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+
+    .key-btn:active {
+      transform: scale(0.96);
+    }
+
+    .key-btn.fn {
+      background: #eef2ff;
+      color: var(--accent);
+      font-size: 15px;
+    }
+
+    .key-btn.ok {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      border: none;
+      font-size: 15px;
+    }
+
+    .settings-box {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .settings-header-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .save-status {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--success);
+      margin-top: 2px;
+    }
+
+    .id-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: var(--bg-soft);
+      padding: 5px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 9px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .mode-btn.active {
+      background: #fff;
+      color: var(--text-main);
+      box-shadow: 0 2px 8px rgba(24, 28, 40, 0.08);
+    }
+
+    .pin-change-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .primary-btn {
+      border: none;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 10px 14px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .secondary-btn {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 12.5px;
+      padding: 9px 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .social-settings-section {
+      border: 1px solid var(--border);
+      background: var(--bg-soft);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .social-settings-title {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .hint-text {
+      margin: 0;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .gh-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .gh-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .gh-status {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      min-height: 18px;
+    }
+
+    .add-social-form {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .add-social-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .social-manager-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .social-manager-item {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .social-manager-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .social-manager-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+
+    .social-manager-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .icon-action-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-soft);
+      color: var(--text-main);
+      border-radius: 8px;
+      padding: 3px 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .icon-action-btn.danger {
+      color: var(--danger);
+      background: #fef2f2;
+      border-color: #fecaca;
+    }
+
+    .empty-socials {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      padding: 8px 0;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="panel">
+      <div class="cover" id="coverBox">
+        <button class="gear-btn" id="openSettingsBtn" type="button" aria-label="الإعدادات">⚙</button>
+        <img id="coverImg" class="cover-img" alt="صورة الغلاف" />
+        <div class="cover-actions">
+          <label class="mini-btn" for="coverInput">تغيير الغلاف</label>
+          <input type="file" id="coverInput" accept="image/*" hidden />
+          <button class="mini-btn danger" id="removeCoverBtn" type="button">إزالة الغلاف</button>
+        </div>
+      </div>
+
+      <div class="profile-body">
+        <div class="avatar-wrap">
+          <img id="avatarImg" class="avatar-img" alt="الصورة الشخصية" />
+        </div>
+
+        <div class="avatar-actions">
+          <label class="mini-btn" for="avatarInput">تغيير الصورة</label>
+          <input type="file" id="avatarInput" accept="image/*" hidden />
+          <button class="mini-btn danger" id="removeAvatarBtn" type="button">حذف الصورة</button>
+        </div>
+
+        <div class="view-only">
+          <h2 class="name-display" id="nameView">أحمد محمد</h2>
+          <p class="role-display" id="roleView">مصمم ومطور واجهات ويب</p>
+        </div>
+
+        <div class="edit-fields">
+          <input class="input" id="nameInput" type="text" placeholder="الاسم الكامل" />
+          <input class="input" id="roleInput" type="text" placeholder="المسمى الوظيفي أو الوصف" />
+        </div>
+      </div>
+
+      <div class="section-block" style="padding-top: 4px;">
+        <div class="links-list" id="socialLinksList"></div>
+      </div>
+    </section>
+
+    <section class="panel section-block">
+      <h3 class="section-title">≡ نبذة</h3>
+      <div class="bio-box view-only" id="bioView"></div>
+      <div class="edit-fields" style="margin-top: 0;">
+        <textarea class="textarea" id="bioInput" placeholder="اكتب نبذة تعريفية أو ملاحظات..."></textarea>
+      </div>
+    </section>
+
+    <p class="footer-note">
+      تُحفظ بياناتك محلياً في المتصفح، ويمكن رفع الصور ومزامنة البطاقة مباشرة إلى GitHub عند ضبط الإعدادات.
+    </p>
+  </main>
+
+  <div class="modal-backdrop" id="pinModal" role="dialog" aria-modal="true" aria-labelledby="pinTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title" id="pinTitle">أدخل الرقم السري</h3>
+        <button class="close-btn" id="closePinBtn" type="button">✕</button>
+      </div>
+      <div class="pin-screen" id="pinScreen">••••</div>
+      <div class="pin-error" id="pinError"></div>
+      <div class="keypad" id="keypad">
+        <button class="key-btn" data-key="7" type="button">7</button>
+        <button class="key-btn" data-key="8" type="button">8</button>
+        <button class="key-btn" data-key="9" type="button">9</button>
+        <button class="key-btn" data-key="4" type="button">4</button>
+        <button class="key-btn" data-key="5" type="button">5</button>
+        <button class="key-btn" data-key="6" type="button">6</button>
+        <button class="key-btn" data-key="1" type="button">1</button>
+        <button class="key-btn" data-key="2" type="button">2</button>
+        <button class="key-btn" data-key="3" type="button">3</button>
+        <button class="key-btn fn" data-action="clear" type="button">C</button>
+        <button class="key-btn" data-key="0" type="button">0</button>
+        <button class="key-btn ok" data-action="ok" type="button">دخول</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title" id="settingsTitle">الإعدادات</h3>
+        <button class="close-btn" id="closeSettingsBtn" type="button">✕</button>
+      </div>
+
+      <div class="settings-box">
+        <div class="settings-header-card">
+          <div>
+            <h4 class="brand-title">بطاقتي الشخصية</h4>
+            <div class="save-status" id="saveStatus">✓ تم الحفظ تلقائياً</div>
+          </div>
+          <div class="id-badge" aria-hidden="true">🪪</div>
+        </div>
+
+        <div class="mode-switch" role="tablist" aria-label="أوضاع البطاقة">
+          <button class="mode-btn active" id="viewModeBtn" type="button">◉ وضع العرض</button>
+          <button class="mode-btn" id="editModeBtn" type="button">✎ وضع التعديل</button>
+        </div>
+
+        <div class="social-settings-section">
+          <h4 class="social-settings-title">ربط GitHub لرفع الصور</h4>
+          <p class="hint-text">
+            استخدم مفتاح Fine-grained PAT بصلاحية Contents (Read & Write) على المستودع المحدد.
+          </p>
+          <div class="gh-grid">
+            <input class="input" id="ghOwnerInput" type="text" dir="ltr" placeholder="Owner (اسم المستخدم)" />
+            <input class="input" id="ghRepoInput" type="text" dir="ltr" placeholder="Repo (اسم المستودع)" />
+          </div>
+          <div class="gh-grid">
+            <input class="input" id="ghBranchInput" type="text" dir="ltr" placeholder="Branch (افتراضي: main)" />
+            <input class="input" id="ghFolderInput" type="text" dir="ltr" placeholder="Folder (افتراضي: assets)" />
+          </div>
+          <input class="input" id="ghTokenInput" type="password" dir="ltr" autocomplete="off" placeholder="GitHub API Token (github_pat_...)" />
+          <div class="gh-actions">
+            <button class="primary-btn" id="saveGhBtn" type="button">حفظ إعدادات GitHub</button>
+            <button class="secondary-btn" id="syncJsonBtn" type="button">رفع profile.json</button>
+            <button class="secondary-btn" id="loadJsonBtn" type="button">سحب profile.json</button>
+          </div>
+          <div class="gh-status" id="ghStatus"></div>
+        </div>
+
+        <div class="social-settings-section">
+          <h4 class="social-settings-title">إضافة وإدارة الروابط</h4>
+
+          <form class="add-social-form" id="addSocialForm">
+            <div class="add-social-row">
+              <select class="select" id="socialPlatformSelect" aria-label="المنصة">
+                <option value="facebook">فيسبوك</option>
+                <option value="whatsapp">واتساب</option>
+                <option value="instagram">إنستغرام</option>
+                <option value="tiktok">تيك توك</option>
+                <option value="youtube">يوتيوب</option>
+                <option value="x">إكس (X)</option>
+                <option value="linkedin">لينكدإن</option>
+                <option value="telegram">تيليجرام</option>
+                <option value="custom">رابط آخر</option>
+              </select>
+              <input class="input" id="socialLabelInput" type="text" placeholder="الاسم الظاهر (اختياري)" />
+            </div>
+            <div style="display:flex; gap:8px;">
+              <input class="input" id="socialUrlInput" type="text" dir="ltr" placeholder="https://example.com/username" required />
+              <button class="primary-btn" type="submit">+ إضافة</button>
+            </div>
+          </form>
+
+          <div class="social-manager-list" id="socialManagerList"></div>
+        </div>
+
+        <div class="pin-change-row">
+          <input class="input" id="newPinInput" type="password" inputmode="numeric" maxlength="8" placeholder="تغيير الرقم السري (أرقام)" />
+          <button class="primary-btn" id="savePinBtn" type="button">حفظ الرمز</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "interactive_profile_card_v4";
+    const GH_STORAGE_KEY = "profile_card_github_config_v1";
+    const LEGACY_KEYS = ["interactive_profile_card_v3", "interactive_profile_card_v2"];
+    const DEFAULT_PIN = "1234";
+
+    const ICONS = {
+      facebook: `<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M13.5 22v-8.2h2.7l.4-3.2h-3.1V8.6c0-.9.3-1.6 1.6-1.6h1.7V4.1c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.3H7.5v3.2h2.7V22h3.3z"/></svg>`,
+      whatsapp: `<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.8 14.1c-.2.7-1.4 1.3-1.9 1.4-.5.1-1.1.1-1.8-.1-.4-.1-.9-.3-1.6-.6-2.8-1.2-4.6-4-4.8-4.2-.1-.2-1.1-1.5-1.1-2.9 0-1.4.7-2.1 1-2.4.3-.3.6-.3.8-.3h.6c.2 0 .5 0 .7.5.3.6.9 2.2 1 2.4.1.2.1.4 0 .6-.1.2-.2.4-.4.6l-.3.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.7-.1.2-.2.8-.9 1-1.2.2-.3.4-.2.7-.1.3.1 1.9.9 2.2 1.1.3.1.5.2.6.3.1.2.1.9-.2 1.6z"/></svg>`,
+      instagram: `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="#fff" stroke="none"/></svg>`,
+      tiktok: `<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M19.6 6.4a4.6 4.6 0 0 1-3.1-3.2V2h-3.3v13.8a2.7 2.7 0 1 1-1.9-2.6V9.8a6 6 0 1 0 5.2 6V8.5a7.9 7.9 0 0 0 4.6 1.5V6.7c-.5 0-1-.1-1.5-.3z"/></svg>`,
+      youtube: `<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M21.6 7.2a2.9 2.9 0 0 0-2-2C17.8 4.7 12 4.7 12 4.7s-5.8 0-7.6.5a2.9 2.9 0 0 0-2 2A30 30 0 0 0 2 12a30 30 0 0 0 .4 4.8 2.9 2.9 0 0 0 2 2c1.8.5 7.6.5 7.6.5s5.8 0 7.6-.5a2.9 2.9 0 0 0 2-2A30 30 0 0 0 22 12a30 30 0 0 0-.4-4.8zM10 15.2V8.8l5.4 3.2L10 15.2z"/></svg>`,
+      x: `<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M18.2 3h3l-6.6 7.5L22.4 21h-6.1l-4.8-6.2L6 21H3l7.1-8.1L2.6 3h6.2l4.3 5.7L18.2 3zm-1.1 16.2h1.7L7.9 4.7H6.1l11 14.5z"/></svg>`,
+      linkedin: `<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M6.9 8.5H3.8V20h3.1V8.5zM5.4 3.8a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM20.2 13.1c0-3.3-1.8-4.9-4.2-4.9-1.9 0-2.8 1-3.3 1.8V8.5H9.6c0 .9 0 11.5 0 11.5h3.1v-6.4c0-.3 0-.7.1-.9.3-.7.9-1.4 2-1.4 1.4 0 2 1.1 2 2.7V20h3.1v-6.9z"/></svg>`,
+      telegram: `<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M21.2 4.4 2.9 11.5c-1.2.5-1.2 1.2-.2 1.5l4.7 1.5 10.9-6.9c.5-.3 1-.1.6.2l-8.8 8-.3 4.9c.5 0 .7-.2 1-.5l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.2-.4-1.7-1.5-1.2z"/></svg>`,
+      custom: `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`,
+      external: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>`
+    };
+
+    const PLATFORMS = {
+      facebook:  { name: "فيسبوك",   bg: "#1877f2", svg: ICONS.facebook },
+      whatsapp:  { name: "واتساب",   bg: "#25d366", svg: ICONS.whatsapp },
+      instagram: { name: "إنستغرام", bg: "linear-gradient(135deg, #f58529 0%, #dd2a7b 55%, #8134af 100%)", svg: ICONS.instagram },
+      tiktok:    { name: "تيك توك",  bg: "#0f172a", svg: ICONS.tiktok },
+      youtube:   { name: "يوتيوب",   bg: "#ff0000", svg: ICONS.youtube },
+      x:         { name: "إكس (X)",  bg: "#111827", svg: ICONS.x },
+      linkedin:  { name: "لينكدإن",  bg: "#0a66c2", svg: ICONS.linkedin },
+      telegram:  { name: "تيليجرام", bg: "#26a5e4", svg: ICONS.telegram },
+      custom:    { name: "رابط",      bg: "linear-gradient(135deg, #4f46e5, #3b82f6)", svg: ICONS.custom }
+    };
+
+    const DEFAULT_AVATAR =
+      "data:image/svg+xml;utf8," +
+      encodeURIComponent(`
+        <svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
+          <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#6d5dfc"/>
+              <stop offset="100%" stop-color="#3b82f6"/>
+            </linearGradient>
+          </defs>
+          <rect width="240" height="240" fill="url(#g)"/>
+          <circle cx="120" cy="92" r="42" fill="rgba(255,255,255,0.9)"/>
+          <path d="M44 214c12-42 46-66 76-66s64 24 76 66" fill="rgba(255,255,255,0.9)"/>
+        </svg>
+      `);
+
+    const DEFAULT_SOCIALS = [
+      { id: "fb-default", platform: "facebook", label: "فيسبوك", url: "https://www.facebook.com" },
+      { id: "wa-default", platform: "whatsapp", label: "واتساب", url: "https://wa.me/970590000000" }
+    ];
+
+    const DEFAULT_DATA = {
+      name: "أحمد محمد",
+      role: "مصمم ومطور واجهات ويب",
+      socials: DEFAULT_SOCIALS,
+      bio:
+        "مرحباً بكم في بطاقتي الشخصية!\n" +
+        "يمكنك فتح الإعدادات من أيقونة الترس في الأعلى واليسار وإدخال الرقم السري للتبديل بين وضع العرض ووضع التعديل أو إضافة الروابط.\n\n" +
+        "تُحفظ جميع التعديلات تلقائياً في متصفحك.",
+      avatar: DEFAULT_AVATAR,
+      cover: "",
+      pin: DEFAULT_PIN
+    };
+
+    const DEFAULT_GH = {
+      owner: "",
+      repo: "",
+      branch: "main",
+      folder: "assets",
+      token: ""
+    };
+
+    const els = {
+      openSettingsBtn: document.getElementById("openSettingsBtn"),
+      pinModal: document.getElementById("pinModal"),
+      closePinBtn: document.getElementById("closePinBtn"),
+      pinScreen: document.getElementById("pinScreen"),
+      pinError: document.getElementById("pinError"),
+      keypad: document.getElementById("keypad"),
+      settingsModal: document.getElementById("settingsModal"),
+      closeSettingsBtn: document.getElementById("closeSettingsBtn"),
+      newPinInput: document.getElementById("newPinInput"),
+      savePinBtn: document.getElementById("savePinBtn"),
+      viewModeBtn: document.getElementById("viewModeBtn"),
+      editModeBtn: document.getElementById("editModeBtn"),
+      saveStatus: document.getElementById("saveStatus"),
+      ghOwnerInput: document.getElementById("ghOwnerInput"),
+      ghRepoInput: document.getElementById("ghRepoInput"),
+      ghBranchInput: document.getElementById("ghBranchInput"),
+      ghFolderInput: document.getElementById("ghFolderInput"),
+      ghTokenInput: document.getElementById("ghTokenInput"),
+      saveGhBtn: document.getElementById("saveGhBtn"),
+      syncJsonBtn: document.getElementById("syncJsonBtn"),
+      loadJsonBtn: document.getElementById("loadJsonBtn"),
+      ghStatus: document.getElementById("ghStatus"),
+      coverBox: document.getElementById("coverBox"),
+      coverImg: document.getElementById("coverImg"),
+      coverInput: document.getElementById("coverInput"),
+      removeCoverBtn: document.getElementById("removeCoverBtn"),
+      avatarImg: document.getElementById("avatarImg"),
+      avatarInput: document.getElementById("avatarInput"),
+      removeAvatarBtn: document.getElementById("removeAvatarBtn"),
+      nameView: document.getElementById("nameView"),
+      roleView: document.getElementById("roleView"),
+      nameInput: document.getElementById("nameInput"),
+      roleInput: document.getElementById("roleInput"),
+      socialLinksList: document.getElementById("socialLinksList"),
+      addSocialForm: document.getElementById("addSocialForm"),
+      socialPlatformSelect: document.getElementById("socialPlatformSelect"),
+      socialLabelInput: document.getElementById("socialLabelInput"),
+      socialUrlInput: document.getElementById("socialUrlInput"),
+      socialManagerList: document.getElementById("socialManagerList"),
+      bioView: document.getElementById("bioView"),
+      bioInput: document.getElementById("bioInput")
+    };
+
+    function loadData() {
+      try {
+        const keys = [STORAGE_KEY, ...LEGACY_KEYS];
+        let saved = null;
+        for (const k of keys) {
+          const raw = localStorage.getItem(k);
+          if (raw) {
+            saved = JSON.parse(raw);
+            break;
+          }
+        }
+        if (!saved) return { ...DEFAULT_DATA, socials: [...DEFAULT_SOCIALS] };
+
+        let socials = Array.isArray(saved.socials) ? saved.socials : null;
+        if (!socials && (saved.fb || saved.wa)) {
+          socials = [
+            { id: "fb-migrated", platform: "facebook", label: "فيسبوك", url: saved.fb || "https://www.facebook.com" },
+            { id: "wa-migrated", platform: "whatsapp", label: "واتساب", url: saved.wa || "https://wa.me/970590000000" }
+          ];
+        }
+
+        return {
+          ...DEFAULT_DATA,
+          ...saved,
+          socials: socials || [...DEFAULT_SOCIALS]
+        };
+      } catch {
+        return { ...DEFAULT_DATA, socials: [...DEFAULT_SOCIALS] };
+      }
+    }
+
+    function loadGhConfig() {
+      try {
+        const raw = localStorage.getItem(GH_STORAGE_KEY);
+        return raw ? { ...DEFAULT_GH, ...JSON.parse(raw) } : { ...DEFAULT_GH };
+      } catch {
+        return { ...DEFAULT_GH };
+      }
+    }
+
+    let state = loadData();
+    let ghConfig = loadGhConfig();
+    let unlocked = false;
+    let enteredPin = "";
+
+    function syncGhInputs() {
+      els.ghOwnerInput.value = ghConfig.owner || "";
+      els.ghRepoInput.value = ghConfig.repo || "";
+      els.ghBranchInput.value = ghConfig.branch || "main";
+      els.ghFolderInput.value = ghConfig.folder || "assets";
+      els.ghTokenInput.value = ghConfig.token || "";
+    }
+
+    function hasGhConfig() {
+      return Boolean(ghConfig.owner && ghConfig.repo && ghConfig.token);
+    }
+
+    function cleanPath(folder, fileName) {
+      const f = (folder || "").replace(/^\/+|\/+$/g, "");
+      const n = fileName.replace(/^\/+/, "");
+      return f ? `${f}/${n}` : n;
+    }
+
+    function encodeUtf8ToBase64(text) {
+      const bytes = new TextEncoder().encode(text);
+      let binary = "";
+      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+      return btoa(binary);
+    }
+
+    function decodeBase64ToUtf8(base64) {
+      const binary = atob(base64.replace(/\n/g, ""));
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      return new TextDecoder().decode(bytes);
+    }
+
+    async function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const result = String(reader.result || "");
+          const commaIndex = result.indexOf(",");
+          resolve(commaIndex >= 0 ? result.slice(commaIndex + 1) : result);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function ghGetSha(path) {
+      const branch = encodeURIComponent(ghConfig.branch || "main");
+      const url = `https://api.github.com/repos/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/contents/${path}?ref=${branch}`;
+      const res = await fetch(url, {
+        headers: {
+          Authorization: `Bearer ${ghConfig.token}`,
+          Accept: "application/vnd.github+json"
+        }
+      });
+      if (res.status === 404) return null;
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || `HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      return data.sha || null;
+    }
+
+    async function uploadFileToGitHub(file, prefix) {
+      if (!hasGhConfig()) {
+        throw new Error("أكمل بيانات GitHub والـ Token أولاً");
+      }
+      const ext = (file.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "");
+      const fileName = `${prefix}-${Date.now()}.${ext || "png"}`;
+      const path = cleanPath(ghConfig.folder, fileName);
+      const base64Content = await fileToBase64(file);
+      const sha = await ghGetSha(path);
+
+      const res = await fetch(
+        `https://api.github.com/repos/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/contents/${path}`,
+        {
+          method: "PUT",
+          headers: {
+            Authorization: `Bearer ${ghConfig.token}`,
+            Accept: "application/vnd.github+json",
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            message: `Upload ${prefix} image (${fileName})`,
+            content: base64Content,
+            branch: ghConfig.branch || "main",
+            ...(sha ? { sha } : {})
+          })
+        }
+      );
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || `فشل الرفع (${res.status})`);
+      }
+
+      const data = await res.json();
+      return data.content?.download_url || `https://raw.githubusercontent.com/${ghConfig.owner}/${ghConfig.repo}/${ghConfig.branch || "main"}/${path}`;
+    }
+
+    async function syncProfileJsonToGitHub() {
+      if (!hasGhConfig()) {
+        els.ghStatus.textContent = "أدخل Owner و Repo و Token أولاً.";
+        return;
+      }
+      els.ghStatus.textContent = "جاري رفع profile.json...";
+      try {
+        const path = cleanPath(ghConfig.folder, "profile.json");
+        const sha = await ghGetSha(path);
+        const payload = {
+          name: state.name,
+          role: state.role,
+          socials: state.socials,
+          bio: state.bio,
+          avatar: state.avatar.startsWith("data:") ? "" : state.avatar,
+          cover: state.cover.startsWith("data:") ? "" : state.cover
+        };
+        const res = await fetch(
+          `https://api.github.com/repos/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/contents/${path}`,
+          {
+            method: "PUT",
+            headers: {
+              Authorization: `Bearer ${ghConfig.token}`,
+              Accept: "application/vnd.github+json",
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              message: "Update profile.json",
+              content: encodeUtf8ToBase64(JSON.stringify(payload, null, 2)),
+              branch: ghConfig.branch || "main",
+              ...(sha ? { sha } : {})
+            })
+          }
+        );
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.message || `HTTP ${res.status}`);
+        }
+        els.ghStatus.textContent = "✓ تم رفع profile.json إلى GitHub";
+      } catch (err) {
+        els.ghStatus.textContent = `✗ ${err.message}`;
+      }
+    }
+
+    async function loadProfileJsonFromGitHub() {
+      if (!ghConfig.owner || !ghConfig.repo) {
+        els.ghStatus.textContent = "أدخل Owner و Repo أولاً.";
+        return;
+      }
+      els.ghStatus.textContent = "جاري سحب profile.json...";
+      try {
+        const path = cleanPath(ghConfig.folder, "profile.json");
+        const branch = encodeURIComponent(ghConfig.branch || "main");
+        const headers = { Accept: "application/vnd.github+json" };
+        if (ghConfig.token) headers.Authorization = `Bearer ${ghConfig.token}`;
+
+        const res = await fetch(
+          `https://api.github.com/repos/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/contents/${path}?ref=${branch}`,
+          { headers }
+        );
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const parsed = JSON.parse(decodeBase64ToUtf8(data.content || ""));
+
+        state = {
+          ...state,
+          name: parsed.name ?? state.name,
+          role: parsed.role ?? state.role,
+          socials: Array.isArray(parsed.socials) ? parsed.socials : state.socials,
+          bio: parsed.bio ?? state.bio,
+          avatar: parsed.avatar || state.avatar,
+          cover: parsed.cover ?? state.cover
+        };
+        render();
+        save();
+        els.ghStatus.textContent = "✓ تم سحب البيانات من GitHub";
+      } catch (err) {
+        els.ghStatus.textContent = `✗ ${err.message}`;
+      }
+    }
+
+    function normalizeUrl(url, fallback = "#") {
+      const trimmed = (url || "").trim();
+      if (!trimmed) return fallback;
+      if (/^(https?:\/\/|mailto:|tel:)/i.test(trimmed)) return trimmed;
+      return "https://" + trimmed;
+    }
+
+    function escapeAttr(val) {
+      return String(val || "")
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function renderSocials() {
+      const list = Array.isArray(state.socials) ? state.socials : [];
+
+      if (!list.length) {
+        els.socialLinksList.innerHTML = `<div class="empty-socials">لا توجد روابط مضافة حالياً. أضف رابطاً من الإعدادات.</div>`;
+      } else {
+        els.socialLinksList.innerHTML = list
+          .map((item) => {
+            const p = PLATFORMS[item.platform] || PLATFORMS.custom;
+            const title = (item.label || p.name).trim();
+            const href = normalizeUrl(item.url, "#");
+            return `
+              <a class="social-card" href="${escapeAttr(href)}" target="_blank" rel="noopener noreferrer">
+                <div class="social-left">
+                  <div class="social-icon" style="background:${p.bg};">${p.svg}</div>
+                  <span class="social-name">${escapeAttr(title)}</span>
+                </div>
+                <span class="ext-icon">${ICONS.external}</span>
+              </a>
+            `;
+          })
+          .join("");
+      }
+
+      if (!list.length) {
+        els.socialManagerList.innerHTML = `<div class="empty-socials">لم يتم إضافة أي رابط بعد.</div>`;
+      } else {
+        els.socialManagerList.innerHTML = list
+          .map((item) => {
+            const p = PLATFORMS[item.platform] || PLATFORMS.custom;
+            return `
+              <div class="social-manager-item" data-id="${escapeAttr(item.id)}">
+                <div class="social-manager-top">
+                  <span class="social-manager-badge">
+                    <span class="social-icon-sm" style="background:${p.bg};">${p.svg}</span>
+                    ${escapeAttr(item.label || p.name)}
+                  </span>
+                  <div class="social-manager-actions">
+                    <button class="icon-action-btn danger" type="button" data-remove-id="${escapeAttr(item.id)}">حذف</button>
+                  </div>
+                </div>
+                <div style="display:grid; grid-template-columns: 1fr 1.5fr; gap:6px;">
+                  <input class="input" type="text" data-field="label" value="${escapeAttr(item.label || "")}" placeholder="الاسم" style="padding:6px 8px; font-size:12px;" />
+                  <input class="input" type="text" dir="ltr" data-field="url" value="${escapeAttr(item.url || "")}" placeholder="https://..." style="padding:6px 8px; font-size:12px;" />
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+      }
+    }
+
+    function render() {
+      els.nameView.textContent = state.name || "بدون اسم";
+      els.roleView.textContent = state.role || "";
+      els.nameInput.value = state.name;
+      els.roleInput.value = state.role;
+
+      renderSocials();
+
+      els.bioView.textContent = state.bio;
+      els.bioInput.value = state.bio;
+      els.avatarImg.src = state.avatar || DEFAULT_AVATAR;
+
+      if (state.cover) {
+        els.coverImg.src = state.cover;
+        els.coverBox.classList.add("has-image");
+      } else {
+        els.coverImg.removeAttribute("src");
+        els.coverBox.classList.remove("has-image");
+      }
+    }
+
+    function save() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        els.saveStatus.textContent = "✓ تم الحفظ تلقائياً";
+      } catch {
+        els.saveStatus.textContent = "تعذر حفظ الصورة محلياً (حجم كبير)";
+      }
+    }
+
+    function setMode(isEdit) {
+      document.body.classList.toggle("editing", isEdit);
+      els.editModeBtn.classList.toggle("active", isEdit);
+      els.viewModeBtn.classList.toggle("active", !isEdit);
+    }
+
+    function updatePinScreen() {
+      els.pinScreen.textContent = enteredPin ? "•".repeat(enteredPin.length) : "••••";
+    }
+
+    function openPinModal() {
+      enteredPin = "";
+      els.pinError.textContent = "";
+      updatePinScreen();
+      els.pinModal.classList.add("open");
+    }
+
+    els.openSettingsBtn.addEventListener("click", () => {
+      syncGhInputs();
+      if (unlocked) {
+        els.settingsModal.classList.add("open");
+      } else {
+        openPinModal();
+      }
+    });
+
+    els.closePinBtn.addEventListener("click", () => els.pinModal.classList.remove("open"));
+    els.closeSettingsBtn.addEventListener("click", () => els.settingsModal.classList.remove("open"));
+
+    els.keypad.addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      const key = btn.dataset.key;
+      const action = btn.dataset.action;
+
+      if (key) {
+        if (enteredPin.length < 8) {
+          enteredPin += key;
+          els.pinError.textContent = "";
+          updatePinScreen();
+        }
+      } else if (action === "clear") {
+        enteredPin = "";
+        els.pinError.textContent = "";
+        updatePinScreen();
+      } else if (action === "ok") {
+        if (enteredPin === (state.pin || DEFAULT_PIN)) {
+          unlocked = true;
+          els.pinModal.classList.remove("open");
+          syncGhInputs();
+          els.settingsModal.classList.add("open");
+        } else {
+          els.pinError.textContent = "الرقم السري غير صحيح";
+          enteredPin = "";
+          updatePinScreen();
+        }
+      }
+    });
+
+    els.saveGhBtn.addEventListener("click", () => {
+      ghConfig = {
+        owner: els.ghOwnerInput.value.trim(),
+        repo: els.ghRepoInput.value.trim(),
+        branch: els.ghBranchInput.value.trim() || "main",
+        folder: els.ghFolderInput.value.trim() || "assets",
+        token: els.ghTokenInput.value.trim()
+      };
+      localStorage.setItem(GH_STORAGE_KEY, JSON.stringify(ghConfig));
+      els.ghStatus.textContent = hasGhConfig()
+        ? "✓ تم حفظ إعدادات GitHub (سيُرفع أي غلاف/صورة جديدة تلقائياً)"
+        : "تم الحفظ، لكن أكمل Owner و Repo و Token للرفع.";
+    });
+
+    els.syncJsonBtn.addEventListener("click", syncProfileJsonToGitHub);
+    els.loadJsonBtn.addEventListener("click", loadProfileJsonFromGitHub);
+
+    els.savePinBtn.addEventListener("click", () => {
+      const val = els.newPinInput.value.trim();
+      if (!/^\d{4,8}$/.test(val)) {
+        els.saveStatus.textContent = "أدخل من 4 إلى 8 أرقام";
+        return;
+      }
+      state.pin = val;
+      els.newPinInput.value = "";
+      save();
+      els.saveStatus.textContent = "✓ تم تحديث الرقم السري";
+    });
+
+    els.addSocialForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const platform = els.socialPlatformSelect.value;
+      const url = els.socialUrlInput.value.trim();
+      if (!url) return;
+
+      const p = PLATFORMS[platform] || PLATFORMS.custom;
+      const label = els.socialLabelInput.value.trim() || p.name;
+
+      state.socials.push({
+        id: "soc-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+        platform,
+        label,
+        url
+      });
+
+      els.socialLabelInput.value = "";
+      els.socialUrlInput.value = "";
+      renderSocials();
+      save();
+    });
+
+    els.socialManagerList.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-remove-id]");
+      if (!btn) return;
+      const id = btn.dataset.removeId;
+      state.socials = state.socials.filter((item) => item.id !== id);
+      renderSocials();
+      save();
+    });
+
+    els.socialManagerList.addEventListener("input", (e) => {
+      const input = e.target.closest("input[data-field]");
+      if (!input) return;
+      const row = input.closest(".social-manager-item");
+      if (!row) return;
+      const item = state.socials.find((s) => s.id === row.dataset.id);
+      if (!item) return;
+
+      item[input.dataset.field] = input.value;
+      renderSocials();
+      save();
+    });
+
+    els.viewModeBtn.addEventListener("click", () => {
+      setMode(false);
+      els.settingsModal.classList.remove("open");
+    });
+
+    els.editModeBtn.addEventListener("click", () => {
+      setMode(true);
+      els.settingsModal.classList.remove("open");
+    });
+
+    ["name", "role", "bio"].forEach((key) => {
+      const input = els[key + "Input"];
+      input.addEventListener("input", () => {
+        state[key] = input.value;
+        render();
+        save();
+      });
+    });
+
+    async function handleImageSelection(file, kind) {
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        state[kind] = reader.result;
+        render();
+        save();
+      };
+      reader.readAsDataURL(file);
+
+      if (hasGhConfig()) {
+        els.saveStatus.textContent = "⏳ جاري رفع الصورة إلى GitHub...";
+        try {
+          const url = await uploadFileToGitHub(file, kind);
+          state[kind] = url;
+          render();
+          save();
+          els.saveStatus.textContent = "✓ تم رفع الصورة إلى GitHub";
+        } catch (err) {
+          els.saveStatus.textContent = `✗ فشل رفع GitHub: ${err.message}`;
+        }
+      }
+    }
+
+    els.avatarInput.addEventListener("change", (e) => {
+      handleImageSelection(e.target.files?.[0], "avatar");
+    });
+
+    els.removeAvatarBtn.addEventListener("click", () => {
+      state.avatar = DEFAULT_AVATAR;
+      els.avatarInput.value = "";
+      render();
+      save();
+    });
+
+    els.coverInput.addEventListener("change", (e) => {
+      handleImageSelection(e.target.files?.[0], "cover");
+    });
+
+    els.removeCoverBtn.addEventListener("click", () => {
+      state.cover = "";
+      els.coverInput.value = "";
+      render();
+      save();
+    });
+
+    syncGhInputs();
+    render();
+  </script>
+</body>
+</html>
