@@ -542,18 +542,6 @@
       white-space: nowrap;
     }
 
-    .secondary-btn {
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      background: #fff;
-      color: var(--text-main);
-      font-weight: 700;
-      font-size: 12.5px;
-      padding: 9px 12px;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
     .social-settings-section {
       border: 1px solid var(--border);
       background: var(--bg-soft);
@@ -770,9 +758,9 @@
         </div>
 
         <div class="social-settings-section">
-          <h4 class="social-settings-title">ربط GitHub لرفع الصور</h4>
+          <h4 class="social-settings-title">ربط GitHub لرفع الصور والمزامنة</h4>
           <p class="hint-text">
-            استخدم مفتاح Fine-grained PAT بصلاحية Contents (Read & Write) على المستودع المحدد.
+            يتم سحب <strong>profile.json</strong> تلقائياً عند فتح الصفحة، ورفعه تلقائياً في الخلفية عند أي تعديل. استخدم Fine-grained PAT بصلاحية Contents (Read &amp; Write).
           </p>
           <div class="gh-grid">
             <input class="input" id="ghOwnerInput" type="text" dir="ltr" placeholder="Owner (اسم المستخدم)" />
@@ -785,8 +773,6 @@
           <input class="input" id="ghTokenInput" type="password" dir="ltr" autocomplete="off" placeholder="GitHub API Token (github_pat_...)" />
           <div class="gh-actions">
             <button class="primary-btn" id="saveGhBtn" type="button">حفظ إعدادات GitHub</button>
-            <button class="secondary-btn" id="syncJsonBtn" type="button">رفع profile.json</button>
-            <button class="secondary-btn" id="loadJsonBtn" type="button">سحب profile.json</button>
           </div>
           <div class="gh-status" id="ghStatus"></div>
         </div>
@@ -918,8 +904,6 @@
       ghFolderInput: document.getElementById("ghFolderInput"),
       ghTokenInput: document.getElementById("ghTokenInput"),
       saveGhBtn: document.getElementById("saveGhBtn"),
-      syncJsonBtn: document.getElementById("syncJsonBtn"),
-      loadJsonBtn: document.getElementById("loadJsonBtn"),
       ghStatus: document.getElementById("ghStatus"),
       coverBox: document.getElementById("coverBox"),
       coverImg: document.getElementById("coverImg"),
@@ -986,6 +970,10 @@
     let ghConfig = loadGhConfig();
     let unlocked = false;
     let enteredPin = "";
+    let autoSyncTimer = null;
+    let isSyncingJson = false;
+    let pendingSyncAfterCurrent = false;
+    let lastLocalEditAt = 0;
 
     function syncGhInputs() {
       els.ghOwnerInput.value = ghConfig.owner || "";
@@ -1087,12 +1075,19 @@
       return data.content?.download_url || `https://raw.githubusercontent.com/${ghConfig.owner}/${ghConfig.repo}/${ghConfig.branch || "main"}/${path}`;
     }
 
-    async function syncProfileJsonToGitHub() {
-      if (!hasGhConfig()) {
-        els.ghStatus.textContent = "أدخل Owner و Repo و Token أولاً.";
+    async function syncProfileJsonToGitHub(silent = true) {
+      if (!hasGhConfig()) return;
+
+      if (isSyncingJson) {
+        pendingSyncAfterCurrent = true;
         return;
       }
-      els.ghStatus.textContent = "جاري رفع profile.json...";
+
+      isSyncingJson = true;
+      pendingSyncAfterCurrent = false;
+      if (!silent) els.ghStatus.textContent = "جاري مزامنة profile.json في الخلفية...";
+      els.saveStatus.textContent = "⏳ جاري المزامنة مع GitHub...";
+
       try {
         const path = cleanPath(ghConfig.folder, "profile.json");
         const sha = await ghGetSha(path);
@@ -1114,7 +1109,7 @@
               "Content-Type": "application/json"
             },
             body: JSON.stringify({
-              message: "Update profile.json",
+              message: "Auto-sync profile.json",
               content: encodeUtf8ToBase64(JSON.stringify(payload, null, 2)),
               branch: ghConfig.branch || "main",
               ...(sha ? { sha } : {})
@@ -1125,29 +1120,48 @@
           const err = await res.json().catch(() => ({}));
           throw new Error(err.message || `HTTP ${res.status}`);
         }
-        els.ghStatus.textContent = "✓ تم رفع profile.json إلى GitHub";
+        els.saveStatus.textContent = "✓ تم الحفظ والمزامنة تلقائياً";
+        if (!silent) els.ghStatus.textContent = "✓ تمت مزامنة profile.json تلقائياً";
       } catch (err) {
-        els.ghStatus.textContent = `✗ ${err.message}`;
+        els.saveStatus.textContent = "✓ محفوظ محلياً (تعذرت مزامنة GitHub)";
+        if (!silent) els.ghStatus.textContent = `✗ ${err.message}`;
+      } finally {
+        isSyncingJson = false;
+        if (pendingSyncAfterCurrent) {
+          pendingSyncAfterCurrent = false;
+          syncProfileJsonToGitHub(true);
+        }
       }
     }
 
-    async function loadProfileJsonFromGitHub(silent = false) {
-      if (!ghConfig.owner || !ghConfig.repo) {
-        if (!silent) els.ghStatus.textContent = "أدخل Owner و Repo أولاً.";
-        return;
-      }
-      if (!silent) els.ghStatus.textContent = "جاري سحب profile.json...";
+    function scheduleAutoSyncJson(delayMs = 1200) {
+      lastLocalEditAt = Date.now();
+      if (!hasGhConfig()) return;
+      clearTimeout(autoSyncTimer);
+      autoSyncTimer = setTimeout(() => {
+        syncProfileJsonToGitHub(true);
+      }, delayMs);
+    }
+
+    async function loadProfileJsonFromGitHub(silent = true) {
+      if (!ghConfig.owner || !ghConfig.repo) return;
+      if (isSyncingJson || autoSyncTimer) return;
+
       try {
         const path = cleanPath(ghConfig.folder, "profile.json");
         const branch = encodeURIComponent(ghConfig.branch || "main");
+        const headers = { Accept: "application/vnd.github+json" };
+        if (ghConfig.token) headers.Authorization = `Bearer ${ghConfig.token}`;
 
         const res = await fetch(
           `https://api.github.com/repos/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/contents/${path}?ref=${branch}`,
-          { headers: { Accept: "application/vnd.github+json" } }
+          { headers }
         );
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         const parsed = JSON.parse(decodeBase64ToUtf8(data.content || ""));
+
+        if (Date.now() - lastLocalEditAt < 1500) return;
 
         state = {
           ...state,
@@ -1159,8 +1173,8 @@
           cover: parsed.cover ?? state.cover
         };
         render();
-        save();
-        if (!silent) els.ghStatus.textContent = "✓ تم سحب البيانات من GitHub";
+        save(false);
+        if (!silent) els.ghStatus.textContent = "✓ تم سحب البيانات تلقائياً";
       } catch (err) {
         if (!silent) els.ghStatus.textContent = `✗ ${err.message}`;
       }
@@ -1254,12 +1268,15 @@
       }
     }
 
-    function save() {
+    function save(syncRemote = true) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         els.saveStatus.textContent = "✓ تم الحفظ تلقائياً";
       } catch {
         els.saveStatus.textContent = "تعذر حفظ الصورة محلياً (حجم كبير)";
+      }
+      if (syncRemote) {
+        scheduleAutoSyncJson(1200);
       }
     }
 
@@ -1331,13 +1348,13 @@
         token: els.ghTokenInput.value.trim()
       };
       localStorage.setItem(GH_STORAGE_KEY, JSON.stringify(ghConfig));
-      els.ghStatus.textContent = hasGhConfig()
-        ? "✓ تم حفظ إعدادات GitHub (سيُرفع أي غلاف/صورة جديدة تلقائياً)"
-        : "تم الحفظ، لكن أكمل Owner و Repo و Token للرفع.";
+      if (hasGhConfig()) {
+        els.ghStatus.textContent = "✓ تم حفظ إعدادات GitHub (المزامنة التلقائية مفعّلة)";
+        syncProfileJsonToGitHub(false);
+      } else {
+        els.ghStatus.textContent = "تم الحفظ، لكن أكمل Owner و Repo و Token للمزامنة والرفع.";
+      }
     });
-
-    els.syncJsonBtn.addEventListener("click", syncProfileJsonToGitHub);
-    els.loadJsonBtn.addEventListener("click", () => loadProfileJsonFromGitHub(false));
 
     els.savePinBtn.addEventListener("click", () => {
       const val = els.newPinInput.value.trim();
@@ -1347,7 +1364,7 @@
       }
       state.pin = val;
       els.newPinInput.value = "";
-      save();
+      save(false);
       els.saveStatus.textContent = "✓ تم تحديث الرقم السري";
     });
 
@@ -1370,7 +1387,7 @@
       els.socialLabelInput.value = "";
       els.socialUrlInput.value = "";
       renderSocials();
-      save();
+      save(true);
     });
 
     els.socialManagerList.addEventListener("click", (e) => {
@@ -1379,7 +1396,7 @@
       const id = btn.dataset.removeId;
       state.socials = state.socials.filter((item) => item.id !== id);
       renderSocials();
-      save();
+      save(true);
     });
 
     els.socialManagerList.addEventListener("input", (e) => {
@@ -1392,7 +1409,7 @@
 
       item[input.dataset.field] = input.value;
       renderSocials();
-      save();
+      save(true);
     });
 
     els.viewModeBtn.addEventListener("click", () => {
@@ -1410,18 +1427,20 @@
       input.addEventListener("input", () => {
         state[key] = input.value;
         render();
-        save();
+        save(true);
       });
     });
 
     async function handleImageSelection(file, kind) {
       if (!file) return;
+      lastLocalEditAt = Date.now();
+      clearTimeout(autoSyncTimer);
 
       const reader = new FileReader();
       reader.onload = () => {
         state[kind] = reader.result;
         render();
-        save();
+        save(false);
       };
       reader.readAsDataURL(file);
 
@@ -1431,9 +1450,9 @@
           const url = await uploadFileToGitHub(file, kind);
           state[kind] = url;
           render();
-          save();
-          await syncProfileJsonToGitHub();
-          els.saveStatus.textContent = "✓ تم رفع الصورة إلى GitHub";
+          save(false);
+          await syncProfileJsonToGitHub(true);
+          els.saveStatus.textContent = "✓ تم رفع الصورة ومزامنة البيانات";
         } catch (err) {
           els.saveStatus.textContent = `✗ فشل رفع GitHub: ${err.message}`;
         }
@@ -1448,9 +1467,9 @@
       state.avatar = DEFAULT_AVATAR;
       els.avatarInput.value = "";
       render();
-      save();
+      save(false);
       if (hasGhConfig()) {
-        await syncProfileJsonToGitHub();
+        await syncProfileJsonToGitHub(true);
       }
     });
 
@@ -1462,9 +1481,9 @@
       state.cover = "";
       els.coverInput.value = "";
       render();
-      save();
+      save(false);
       if (hasGhConfig()) {
-        await syncProfileJsonToGitHub();
+        await syncProfileJsonToGitHub(true);
       }
     });
 
